@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tekken 6 Tournament</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    margin: 0;
+    padding: 0;
+    color: #ffd700;
+    text-align: center;
+    background: url("https://wallpapers.com/images/hd/tekken-6-arena-background-1hgk7wrv8b4y2u8h.jpg") no-repeat center center fixed;
+    background-size: cover;
+    backdrop-filter: blur(4px);
+  }
+  h1 {
+    color: #ff2d2d;
+    text-shadow: 0 0 15px #ff0000;
+    font-size: 38px;
+    margin: 15px 0;
+  }
+  h2 {
+    margin-top: 25px;
+    text-shadow: 0 0 10px #ffd700;
+  }
+  table {
+    margin: 25px auto;
+    border-collapse: collapse;
+    width: 80%;
+    max-width: 900px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 8px;
+    box-shadow: 0 0 20px #ff000040;
+  }
+  th, td {
+    padding: 10px;
+    border: 1px solid #ffdd0077;
+  }
+  th {
+    background: #111;
+  }
+  tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  button {
+    background: #ff2d2d;
+    border: none;
+    color: white;
+    padding: 8px 15px;
+    margin: 5px;
+    border-radius: 5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  button:hover { transform: scale(1.1); background: #ff4444; }
+  .save-btn { background: #28a745; }
+  .load-btn { background: #007bff; }
+  .reset-btn { background: #ff9900; }
+  .next-btn { background: #f44336; }
+  .trophy { color: gold; font-size: 20px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Tekken 6 Tournament 🥋</h1>
+
+<div>
+  <button class="save-btn" onclick="saveData()">💾 Save</button>
+  <button class="load-btn" onclick="loadData()">📂 Load</button>
+  <button class="reset-btn" onclick="resetTournament()">🔁 Reset</button>
+  <button class="next-btn" onclick="nextStage()">➡ Next Stage</button>
+</div>
+
+<h2 id="stageName">Stage: League Round</h2>
+
+<table id="leaderboard">
+  <thead>
+    <tr><th>Rank</th><th>Fighter</th><th>Points</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+let fighters = [
+"Hwoarang","Jin Kazama","Kazuya Mishima","Heihachi Mishima","Lars Alexandersson",
+"Lee Chaolan","Lei Wulong","Paul Phoenix","Marshall Law","Bryan Fury",
+"Steve Fox","Nina Williams","Anna Williams","Lili Rochefort","Asuka Kazama",
+"Christie Monteiro","Eddy Gordo","King","Armor King","Marduk",
+"Julia Chang","Michelle Chang","Zafina","Alisa Bosconovitch","Bob",
+"Miguel Caballero Rojo","Leo Kliesen","Raven","Dragunov","Feng Wei",
+"Yoshimitsu","Jack-6","Roger Jr.","Kuma","Panda",
+"Jinpachi Mishima","Mokujin","Baek Doo San","Wang Jinrei","Bruce Irvin",
+"Azazel"
+];
+
+let stage = 1; // 1=league, 2=Round20, 3=QF, 4=SF, 5=Final
+let scores = {};
+fighters.forEach(f => scores[f] = 0);
+
+function renderBoard() {
+  const tbody = document.querySelector("#leaderboard tbody");
+  const sorted = Object.keys(scores)
+    .map(f => ({ name: f, points: scores[f] }))
+    .sort((a,b)=>b.points - a.points);
+  tbody.innerHTML = "";
+  sorted.forEach((f,i)=>{
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${i+1}</td>
+                     <td>${f.name}${stage===5 && i===0 ? ' <span class="trophy">🏆</span>' : ''}</td>
+                     <td contenteditable="true" onblur="updateScore('${f.name}', this.innerText)">${f.points}</td>`;
+    tbody.appendChild(row);
+  });
+}
+
+function updateScore(name, val) {
+  let num = parseInt(val) || 0;
+  scores[name] = num;
+  saveData();
+  renderBoard();
+}
+
+function nextStage() {
+  let sorted = Object.keys(scores)
+    .map(f => ({ name: f, points: scores[f] }))
+    .sort((a,b)=>b.points - a.points);
+  if(stage===1){ fighters = sorted.slice(0,20).map(f=>f.name); stage=2; }
+  else if(stage===2){ fighters = sorted.slice(0,8).map(f=>f.name); stage=3; }
+  else if(stage===3){ fighters = sorted.slice(0,4).map(f=>f.name); stage=4; }
+  else if(stage===4){ fighters = sorted.slice(0,2).map(f=>f.name); stage=5; }
+  else { alert("🏆 Tournament complete!"); return; }
+  scores={}; fighters.forEach(f=>scores[f]=0);
+  document.getElementById("stageName").innerText = 
+    stage===2?"Stage: Round of 20":stage===3?"Stage: Quarterfinals":
+    stage===4?"Stage: Semifinals":stage===5?"Stage: Final":"Stage: League";
+  saveData();
+  renderBoard();
+}
+
+function saveData() {
+  localStorage.setItem("tekken6Tournament", JSON.stringify({fighters, scores, stage}));
+  alert("Progress Saved ✅");
+}
+function loadData() {
+  const data = JSON.parse(localStorage.getItem("tekken6Tournament"));
+  if(data){ fighters=data.fighters; scores=data.scores; stage=data.stage;
+    document.getElementById("stageName").innerText =
+      stage===2?"Stage: Round of 20":stage===3?"Stage: Quarterfinals":
+      stage===4?"Stage: Semifinals":stage===5?"Stage: Final":"Stage: League";
+    renderBoard(); alert("Tournament Loaded ✅"); }
+  else alert("No saved data found!");
+}
+function resetTournament(){
+  if(confirm("Reset full tournament?")){ 
+    fighters = [
+"Hwoarang","Jin Kazama","Kazuya Mishima","Heihachi Mishima","Lars Alexandersson",
+"Lee Chaolan","Lei Wulong","Paul Phoenix","Marshall Law","Bryan Fury",
+"Steve Fox","Nina Williams","Anna Williams","Lili Rochefort","Asuka Kazama",
+"Christie Monteiro","Eddy Gordo","King","Armor King","Marduk",
+"Julia Chang","Michelle Chang","Zafina","Alisa Bosconovitch","Bob",
+"Miguel Caballero Rojo","Leo Kliesen","Raven","Dragunov","Feng Wei",
+"Yoshimitsu","Jack-6","Roger Jr.","Kuma","Panda",
+"Jinpachi Mishima","Mokujin","Baek Doo San","Wang Jinrei","Bruce Irvin",
+"Azazel"
+];
+    stage=1; scores={}; fighters.forEach(f=>scores[f]=0);
+    localStorage.removeItem("tekken6Tournament");
+    document.getElementById("stageName").innerText = "Stage: League Round";
+    renderBoard();
+  }
+}
+
+renderBoard();
+</script>
+
+</body>
+</html>
